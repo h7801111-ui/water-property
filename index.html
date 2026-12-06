@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html{color-scheme:light dark}body{margin:0}[hidden]{display:none!important}</style>
+<title>MULSUNG 증기 물성치</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow instrument-panel column. Numbered mode chips (original menu numbers) -> input fields -> result table. */
+:root {
+  --bg: #eceff2;
+  --surface: #f8fafb;
+  --fg: #13222c;
+  --muted: #56697a;
+  --line: #cdd6dd;
+  --accent: #0b5f86;
+  --accent-ink: #ffffff;
+  --accent-soft: #d9eaf3;
+  --warn: #8a5a00;
+  --warn-soft: #f6e9cc;
+  --err: #a42a2a;
+  --err-soft: #f6dcdc;
+  --font-text: "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e171d; --surface: #16232c; --fg: #dce7ee; --muted: #8ea3b3; --line: #2a3b47;
+    --accent: #5cbde0; --accent-ink: #072230; --accent-soft: #173545;
+    --warn: #e6b45a; --warn-soft: #3a2e14; --err: #f08a8a; --err-soft: #3d1c1c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e171d; --surface: #16232c; --fg: #dce7ee; --muted: #8ea3b3; --line: #2a3b47;
+  --accent: #5cbde0; --accent-ink: #072230; --accent-soft: #173545;
+  --warn: #e6b45a; --warn-soft: #3a2e14; --err: #f08a8a; --err-soft: #3d1c1c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-text); font-size: 15px; line-height: 1.5;
+  padding-block: 18px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { width: 100%; max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+@media (max-width: 700px) {
+  body { font-size: 17px; padding-block: 14px 32px; padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
+  .wrap { gap: 14px; }
+  .panel { padding: 14px 12px; }
+  .fields { grid-template-columns: 1fr 1fr; }
+  .inwrap input { font-size: 1.3rem; padding: 12px 10px; }
+  td.n { font-size: 1.2rem; }
+  .chip { flex: 1 1 22%; justify-content: center; min-height: 48px; }
+  .seg button { font-size: .95rem; padding: 12px 6px; }
+  .go { min-height: 54px; font-size: 1.1rem; }
+}
+h1 { font-size: 1.35rem; margin: 0; letter-spacing: .01em; font-weight: 600; text-wrap: balance; }
+.sub { color: var(--muted); font-size: .85rem; margin-top: 2px; }
+.label { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+.seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { flex: 1; min-width: 0; border: 0; background: var(--surface); color: var(--muted); font: inherit; font-size: .85rem; padding: 9px 6px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 6px; font: inherit; padding: 8px 10px; min-height: 44px; cursor: pointer; display: flex; gap: 7px; align-items: baseline; }
+.chip b { font-family: var(--font-num); font-weight: 500; color: var(--accent); }
+.chip span { font-size: .82rem; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chip[aria-pressed="true"] b, .chip[aria-pressed="true"] span { color: var(--accent-ink); }
+.modedesc { font-size: .95rem; font-weight: 500; }
+
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: .8rem; color: var(--muted); }
+.inwrap { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); min-width: 0; }
+.inwrap:focus-within { border-color: var(--accent); outline: 2px solid var(--accent-soft); }
+.inwrap input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg); font-family: var(--font-num); font-size: 1.1rem; padding: 10px; outline: none; }
+.inwrap .u { padding-right: 10px; color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.go { border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600; font-size: 1rem; border-radius: 6px; padding: 13px; min-height: 48px; cursor: pointer; }
+.go:focus-visible, .chip:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.status { display: inline-flex; align-self: flex-start; gap: 8px; align-items: center; padding: 4px 10px; border-radius: 4px; font-size: .85rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
+.status.warn { background: var(--warn-soft); color: var(--warn); }
+.msg { padding: 10px 12px; border-radius: 6px; font-size: .9rem; background: var(--err-soft); color: var(--err); }
+.msg.note { background: var(--warn-soft); color: var(--warn); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 400; color: var(--muted); font-size: .85rem; }
+thead th { font-size: .72rem; letter-spacing: .06em; font-weight: 600; text-transform: uppercase; }
+td.n { font-family: var(--font-num); font-size: 1.05rem; text-align: right; white-space: nowrap; }
+td.u, th.u { color: var(--muted); font-size: .78rem; padding-left: 8px; white-space: nowrap; }
+tr.key td.n { color: var(--accent); font-weight: 500; }
+.scroll { overflow-x: auto; }
+details { font-size: .85rem; color: var(--muted); }
+details summary { cursor: pointer; color: var(--fg); }
+details p { margin: 8px 0 0; }
+.cmp { font-family: var(--font-num); font-size: .8rem; }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>MULSUNG 증기 물성치</h1>
+    <div class="sub">물·수증기 열물성 계산 (IAPWS-IF97)</div>
+  </header>
+
+  <div>
+    <div class="label" style="margin-bottom:6px">단위</div>
+    <div class="seg" role="group" aria-label="단위 선택">
+      <button id="u-orig" type="button" aria-pressed="true">원본 ata · °C · kcal</button>
+      <button id="u-si" type="button" aria-pressed="false">SI MPa · °C · kJ</button>
+    </div>
+  </div>
+
+  <section class="panel" aria-label="계산 조건">
+    <div class="label">계산 조건 번호</div>
+    <div class="chips" id="chips"></div>
+    <div class="modedesc" id="modedesc"></div>
+    <div class="fields" id="fields"></div>
+    <button class="go" id="go" type="button">계산</button>
+  </section>
+
+  <section class="panel" id="out" aria-live="polite"></section>
+
+  <details>
+    <summary>정확도와 계산 범위</summary>
+    <p>계산식은 국제 표준 IAPWS-IF97입니다. 범위는 0~800°C, 압력 100 MPa(약 1019.7 ata) 이하이며, 압력은 절대압(ata)입니다. 1 ata = 0.0980665 MPa, 1 kcal = 4.1868 kJ로 환산합니다.</p>
+    <p class="cmp">샘플 22 ata, 433°C<br>원본 MULSUNG.EXE: h 792.6193 / v 0.14737<br>이 앱(IF97): h 792.6057 / v 0.14747<br>엔탈피 차이 약 0.002%, 비체적 차이 약 0.07%</p>
+    <p>원본은 옛 계산식을 썼을 수 있어 끝자리가 조금 다를 수 있습니다. 압력과 엔탈피 등으로 온도·압력을 구하는 메뉴 2~5는 반복 계산으로 풉니다.</p>
+  </details>
+</div>
+
+<script>
+// IAPWS-IF97 core (regions 1,2,3 + saturation). SI: T[K], p[MPa], h,u[kJ/kg], s,cp[kJ/kg/K], v[m3/kg]
+const IF97 = (function () {
+  const R = 0.461526, Tc = 647.096, pc = 22.064, rhoc = 322;
+
+  // ---------- saturation ----------
+  const ns = [0, 0.11670521452767e4, -0.72421316703206e6, -0.17073846940092e2, 0.12020824702470e5,
+    -0.32325550322333e7, 0.14915108613530e2, -0.48232657361591e4, 0.40511340542057e6,
+    -0.23855557567849, 0.65017534844798e3];
+  function psat(T) {
+    const th = T + ns[9] / (T - ns[10]);
+    const A = th * th + ns[1] * th + ns[2];
+    const B = ns[3] * th * th + ns[4] * th + ns[5];
+    const C = ns[6] * th * th + ns[7] * th + ns[8];
+    return Math.pow(2 * C / (-B + Math.sqrt(B * B - 4 * A * C)), 4);
+  }
+  function Tsat(p) {
+    const b = Math.pow(p, 0.25);
+    const E = b * b + ns[3] * b + ns[6];
+    const F = ns[1] * b * b + ns[4] * b + ns[7];
+    const G = ns[2] * b * b + ns[5] * b + ns[8];
+    const D = 2 * G / (-F - Math.sqrt(F * F - 4 * E * G));
+    return (ns[10] + D - Math.sqrt((ns[10] + D) * (ns[10] + D) - 4 * (ns[9] + ns[10] * D))) / 2;
+  }
+
+  // ---------- region 1 ----------
+  const r1 = [
+    [0, -2, 0.14632971213167], [0, -1, -0.84548187169114], [0, 0, -0.37563603672040e1],
+    [0, 1, 0.33855169168385e1], [0, 2, -0.95791963387872], [0, 3, 0.15772038513228],
+    [0, 4, -0.16616417199501e-1], [0, 5, 0.81214629983568e-3], [1, -9, 0.28319080123804e-3],
+    [1, -7, -0.60706301565874e-3], [1, -1, -0.18990068218419e-1], [1, 0, -0.32529748770505e-1],
+    [1, 1, -0.21841717175414e-1], [1, 3, -0.52838357969930e-4], [2, -3, -0.47184321073267e-3],
+    [2, 0, -0.30001780793026e-3], [2, 1, 0.47661393906987e-4], [2, 3, -0.44141845330846e-5],
+    [2, 17, -0.72694996297594e-15], [3, -4, -0.31679644845054e-4], [3, 0, -0.28270797985312e-5],
+    [3, 6, -0.85205128120103e-9], [4, -5, -0.22425281908000e-5], [4, -2, -0.65171222895601e-6],
+    [4, 10, -0.14341729937924e-12], [5, -8, -0.40516996860117e-6], [8, -11, -0.12734301741641e-8],
+    [8, -6, -0.17424871230634e-9], [21, -29, -0.68762131295531e-18], [23, -31, 0.14478307828521e-19],
+    [29, -38, 0.26335781662795e-22], [30, -39, -0.11947622640071e-22], [31, -40, 0.18228094581404e-23],
+    [32, -41, -0.93537087292458e-25]];
+  function reg1(p, T) {
+    const pi = p / 16.53, tau = 1386 / T;
+    let gp = 0, gt = 0, g = 0;
+    const a = 7.1 - pi, b = tau - 1.222;
+    for (const [I, J, n] of r1) {
+      g += n * Math.pow(a, I) * Math.pow(b, J);
+      gp += -n * I * Math.pow(a, I - 1) * Math.pow(b, J);
+      gt += n * J * Math.pow(a, I) * Math.pow(b, J - 1);
+    }
+    return {
+      _g: g, _gp: gp, _gt: gt, pi, tau
+    };
+  }
+  function props1(p, T) {
+    const o = reg1(p, T);
+    const v = R * T / (p * 1000) * o.pi * o._gp;      // m3/kg
+    const h = R * T * o.tau * o._gt;
+    const s = R * (o.tau * o._gt - o._g);
+    return { v, h, s };
+  }
+
+  // ---------- region 2 ----------
+  const J0 = [0, 1, -5, -4, -3, -2, -1, 2, 3];
+  const n0 = [-0.96927686500217e1, 0.10086655968018e2, -0.56087911283020e-2, 0.71452738081455e-1,
+    -0.40710498223928, 0.14240819171444e1, -0.43839511319450e1, -0.28408632460772, 0.21268463753307e-1];
+  const r2 = [
+    [1, 0, -0.17731742473213e-2], [1, 1, -0.17834862292358e-1], [1, 2, -0.45996013696365e-1],
+    [1, 3, -0.57581259083432e-1], [1, 6, -0.50325278727930e-1], [2, 1, -0.33032641670203e-4],
+    [2, 2, -0.18948987516315e-3], [2, 4, -0.39392777243355e-2], [2, 7, -0.43797295650573e-1],
+    [2, 36, -0.26674547914087e-4], [3, 0, 0.20481737692309e-7], [3, 1, 0.43870667284435e-6],
+    [3, 3, -0.32277677238570e-4], [3, 6, -0.15033924542148e-2], [3, 35, -0.40668253562649e-1],
+    [4, 1, -0.78847309559367e-9], [4, 2, 0.12790717852285e-7], [4, 3, 0.48225372718507e-6],
+    [5, 7, 0.22922076337661e-5], [6, 3, -0.16714766451061e-10], [6, 16, -0.21171472321355e-2],
+    [6, 35, -0.23895741934104e2], [7, 0, -0.59059564324270e-17], [7, 11, -0.12621808899101e-5],
+    [7, 25, -0.38946842435739e-1], [8, 8, 0.11256211360459e-10], [8, 36, -0.82311340897998e1],
+    [9, 13, 0.19809712802088e-7], [10, 4, 0.10406965210174e-18], [10, 10, -0.10234747095929e-12],
+    [10, 14, -0.10018179379511e-8], [16, 29, -0.80882908646985e-10], [16, 50, 0.10693031879409],
+    [18, 57, -0.33662250574171], [20, 20, 0.89185845355421e-24], [20, 35, 0.30629316876232e-12], [20, 48, -0.42002467698208e-5],
+    [21, 21, -0.59056029685639e-25], [22, 53, 0.37826947613457e-5], [23, 39, -0.12768608934681e-14],
+    [24, 26, 0.73087610595061e-28], [24, 40, 0.55414715350778e-16], [24, 58, -0.94369707241210e-6]];
+  function props2(p, T) {
+    const pi = p, tau = 540 / T;
+    let g0 = Math.log(pi), g0t = 0;
+    for (let k = 0; k < 9; k++) { g0 += n0[k] * Math.pow(tau, J0[k]); g0t += n0[k] * J0[k] * Math.pow(tau, J0[k] - 1); }
+    let gr = 0, grp = 0, grt = 0;
+    const b = tau - 0.5;
+    for (const [I, J, n] of r2) {
+      gr += n * Math.pow(pi, I) * Math.pow(b, J);
+      grp += n * I * Math.pow(pi, I - 1) * Math.pow(b, J);
+      grt += n * J * Math.pow(pi, I) * Math.pow(b, J - 1);
+    }
+    const v = R * T / (p * 1000) * pi * (1 / pi + grp);
+    const h = R * T * tau * (g0t + grt);
+    const s = R * (tau * (g0t + grt) - (g0 + gr));
+    return { v, h, s };
+  }
+
+  // ---------- region 3 ----------
+  const r3 = [
+    [0, 0, -0.15732845290239e2], [0, 1, 0.20944396974307e2], [0, 2, -0.76867707878716e1],
+    [0, 7, 0.26185947787954e1], [0, 10, -0.28080781148620e1], [0, 12, 0.12053369696517e1],
+    [0, 23, -0.84566812812502e-2], [1, 2, -0.12654315477714e1], [1, 6, -0.11524407806681e1],
+    [1, 15, 0.88521043984318], [1, 17, -0.64207765181607], [2, 0, 0.38493460186671],
+    [2, 2, -0.85214708824206], [2, 6, 0.48972281541877e1], [2, 7, -0.30502617256965e1],
+    [2, 22, 0.39420536879154e-1], [2, 26, 0.12558408424308], [3, 0, -0.27999329698710],
+    [3, 2, 0.13899799569460e1], [3, 4, -0.20189915023570e1], [3, 16, -0.82147637173963e-2],
+    [3, 26, -0.47596035734923], [4, 0, 0.43984074473500e-1], [4, 2, -0.44476435428739],
+    [4, 4, 0.90572070719733], [4, 26, 0.70522450087967], [5, 1, 0.10770512626332],
+    [5, 3, -0.32913623258954], [5, 26, -0.50871062041158], [6, 0, -0.22175400873096e-1],
+    [6, 2, 0.94260751665092e-1], [6, 26, 0.16436278447961], [7, 2, -0.13503372241348e-1],
+    [8, 26, -0.14834345352472e-1], [9, 2, 0.57922953628084e-3], [9, 26, 0.32308904703711e-2],
+    [10, 0, 0.80964802996215e-4], [10, 1, -0.16557679795037e-3], [11, 26, -0.44923899061815e-4]];
+  const n31 = 0.10658070028513e1;
+  function phi3(rho, T) {
+    const d = rho / rhoc, t = Tc / T;
+    let f = n31 * Math.log(d), fd = n31 / d, ft = 0, fdd = -n31 / (d * d);
+    for (const [I, J, n] of r3) {
+      const dI = Math.pow(d, I), tJ = Math.pow(t, J);
+      f += n * dI * tJ;
+      fd += n * I * Math.pow(d, I - 1) * tJ;
+      fdd += n * I * (I - 1) * Math.pow(d, I - 2) * tJ;
+      ft += n * J * dI * Math.pow(t, J - 1);
+    }
+    return { f, fd, ft, fdd, d, t };
+  }
+  function pOf3(rho, T) { const o = phi3(rho, T); return rho * R * T * o.d * o.fd / 1000; } // kJ/m3 -> MPa uses /1000
+  function dpdrho3(rho, T) { const o = phi3(rho, T); return R * T * (2 * o.d * o.fd + o.d * o.d * o.fdd) / 1000; }
+  function props3(p, T) {
+    // find rho from p,T : Newton with bracketing on [rho range]
+    // choose start by T vs Tsat side
+    let lo = 50, hi = 765;
+    // monotonic p(rho) away from critical region; use bisection on sign with safeguard
+    let flo = pOf3(lo, T) - p, fhi = pOf3(hi, T) - p;
+    let rho;
+    if (flo * fhi > 0) { rho = (p > 25 || T > Tc + 1) ? 400 : 322; }
+    else {
+      for (let i = 0; i < 200; i++) { rho = 0.5 * (lo + hi); const f = pOf3(rho, T) - p; if (f * flo > 0) { lo = rho; flo = f; } else hi = rho; }
+    }
+    for (let i = 0; i < 20; i++) { const f = pOf3(rho, T) - p; const d = dpdrho3(rho, T); if (!(d > 0)) break; rho -= f / d; }
+    const o = phi3(rho, T);
+    const h = R * T * (o.t * o.ft + o.d * o.fd);
+    const s = R * (o.t * o.ft - o.f);
+    return { v: 1 / rho, h, s };
+  }
+
+  // ---------- boundaries ----------
+  function pB23(T) { return 348.05185628969 - 1.1671859879975 * T + 0.0010192970039326 * T * T; }
+  function region(p, T) {
+    if (T < 273.15 - 1e-9 || T > 1073.15 + 1e-9 || p > 100 + 1e-9 || p < 1e-6) return 0;
+    if (T <= 623.15) { return p >= psat(T) ? 1 : 2; }
+    if (T <= 863.15) { return p > pB23(T) ? 3 : 2; }
+    return 2;
+  }
+  function props(p, T) {
+    const r = region(p, T);
+    if (!r) return null;
+    const f = r === 1 ? props1 : r === 2 ? props2 : props3;
+    const o = f(p, T); o.region = r;
+    return o;
+  }
+  // finite-difference cp
+  function cp(p, T) {
+    const dT = 0.01 * 1;
+    const a = props(p, T + dT) || props(p, T), b = props(p, T - dT) || props(p, T);
+    const A = props(p, T);
+    if (!a || !b) return NaN;
+    // if crosses region boundary, use one-sided
+    return (a.h - b.h) / ((T + dT) - (T - dT));
+  }
+  function props3rho(rho,T){const o=phi3(rho,T);return {v:1/rho,h:R*T*(o.t*o.ft+o.d*o.fd),s:R*(o.t*o.ft-o.f)};}
+  return { props3rho, R, Tc, pc, psat, Tsat, props, props1, props2, props3, region, pB23, cp, pOf3 };
+})();
+if (typeof module !== 'undefined') module.exports = IF97;
+
+// MULSUNG calculations on top of IF97. Internal SI: p[MPa], T[K], h[kJ/kg], s[kJ/kg/K], v[m3/kg]
+const F = (typeof IF97 !== 'undefined') ? IF97 : require('./if97.js');
+const K0 = 273.15, PMAX = 100, TMAX = 1073.15, PMIN = 1e-5;
+
+function cpOf(p, T, reg) {
+  const d = 0.02, a = F.props(p, T + d), b = F.props(p, T - d), c = F.props(p, T);
+  const ok = q => q && q.region === reg;
+  if (ok(a) && ok(b)) return (a.h - b.h) / (2 * d);
+  if (ok(a)) return (a.h - c.h) / d;
+  if (ok(b)) return (c.h - b.h) / d;
+  return NaN;
+}
+function state(p, T) {
+  const o = F.props(p, T);
+  if (!o) return null;
+  o.p = p; o.T = T; o.rho = 1 / o.v; o.u = o.h - p * 1000 * o.v; o.cp = cpOf(p, T, o.region);
+  return o;
+}
+function roots3(p, T) {
+  const r = [];
+  let prev = F.pOf3(60, T) - p, prho = 60;
+  for (let rho = 61; rho <= 765; rho += 1) {
+    const f = F.pOf3(rho, T) - p;
+    if (prev * f <= 0) {
+      let lo = prho, hi = rho, flo = prev;
+      for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2, fm = F.pOf3(m, T) - p; if (fm * flo > 0) { lo = m; flo = fm; } else hi = m; }
+      r.push((lo + hi) / 2);
+    }
+    prev = f; prho = rho;
+  }
+  return r;
+}
+function satAtT(T) {
+  if (!(T >= K0 - 1e-9 && T <= F.Tc)) return null;
+  const p = F.psat(T);
+  let f, g;
+  if (T <= 623.15) { f = F.props1(p, T); g = F.props2(p, T); }
+  else {
+    const r = roots3(p, T);
+    const rg = r.length ? r[0] : 322, rf = r.length ? r[r.length - 1] : 322;
+    f = F.props3rho(rf, T); g = F.props3rho(rg, T);
+  }
+  f.rho = 1 / f.v; g.rho = 1 / g.v;
+  return { T, p, f, g };
+}
+function satAtP(p) {
+  if (!(p >= 0.000611657 && p <= F.pc)) return null;
+  return satAtT(F.Tsat(p));
+}
+function mix(sat, x) {
+  const v = sat.f.v + x * (sat.g.v - sat.f.v);
+  return { v, rho: 1 / v, h: sat.f.h + x * (sat.g.h - sat.f.h), s: sat.f.s + x * (sat.g.s - sat.f.s) };
+}
+// p,(h|s) -> T
+function findT(p, key, target) {
+  if (!(p >= PMIN && p <= PMAX)) return { err: 'pressure' };
+  const get = T => { const o = F.props(p, T); return o ? o[key] : NaN; };
+  let lo = K0, hi = TMAX;
+  if (p < F.pc && p >= 0.000611657) {
+    const sat = satAtP(p), kf = sat.f[key], kg = sat.g[key];
+    if (target >= kf && target <= kg) { const x = (target - kf) / (kg - kf); return { T: sat.T, x, sat, mix: mix(sat, x) }; }
+    if (target < kf) hi = sat.T - 1e-7; else lo = sat.T + 1e-7;
+  } else if (p < 0.000611657) lo = K0;
+  if (!(target >= get(lo) && target <= get(hi))) return { err: 'range' };
+  for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (get(m) < target) lo = m; else hi = m; }
+  return { T: (lo + hi) / 2 };
+}
+function scanRoots(g, lo, hi, N) {
+  const out = [], ratio = Math.log(hi / lo);
+  let pp = lo, fp = g(lo);
+  for (let i = 1; i <= N; i++) {
+    const p = lo * Math.exp(ratio * i / N), f = g(p);
+    if (isFinite(fp) && isFinite(f) && fp * f <= 0) {
+      let a = pp, b = p, fa = fp;
+      for (let k = 0; k < 100; k++) { const m = Math.sqrt(a * b), fm = g(m); if (!isFinite(fm)) break; if (fm * fa > 0) { a = m; fa = fm; } else b = m; }
+      out.push(Math.sqrt(a * b));
+    }
+    pp = p; fp = f;
+  }
+  return out;
+}
+// T,(h|s) -> p  (may return several roots)
+function findP(T, key, target) {
+  if (!(T >= K0 - 1e-9 && T <= TMAX)) return { err: 'temperature' };
+  const g = p => { const o = F.props(p, T); return o ? o[key] - target : NaN; };
+  let lo = PMIN, hi = PMAX;
+  if (T < F.Tc) {
+    const sat = satAtT(T), kf = sat.f[key], kg = sat.g[key];
+    if (target >= kf && target <= kg) { const x = (target - kf) / (kg - kf); return { roots: [sat.p], x, sat, mix: mix(sat, x) }; }
+    if (target < kf) lo = sat.p * (1 + 1e-9); else hi = sat.p * (1 - 1e-9);
+  }
+  const roots = scanRoots(g, lo, hi, 600);
+  if (!roots.length) return { err: 'range' };
+  return { roots };
+}
+if (typeof module !== 'undefined') module.exports = { F, state, satAtT, satAtP, findT, findP, mix, K0 };
+
+const MULSUNG={F,state,satAtT,satAtP,findT,findP,mix};
+
+</script>
+<script>
+(function () {
+  const ATA = 0.0980665, KC = 4.1868;
+  let U = 'orig', mode = 1;
+  const $ = id => document.getElementById(id);
+
+  const MODES = {
+    1: { chip: 'P·T', desc: '압력, 온도 → 엔탈피 외', in: ['p', 'T'] },
+    2: { chip: 'P·h', desc: '압력, 엔탈피 → 온도 외', in: ['p', 'h'] },
+    3: { chip: 'T·h', desc: '온도, 엔탈피 → 압력 외', in: ['T', 'h'] },
+    4: { chip: 'T·s', desc: '온도, 엔트로피 → 압력 외', in: ['T', 's'] },
+    5: { chip: 'P·s', desc: '압력, 엔트로피 → 온도 외', in: ['p', 's'] },
+    6: { chip: '포화 P', desc: '포화상태 조건 (압력 기준)', in: ['p'] },
+    7: { chip: '포화 T', desc: '포화상태 조건 (온도 기준)', in: ['T'] }
+  };
+  const UN = { orig: { p: 'ata', T: '°C', h: 'kcal/kg', s: 'kcal/kg·K' }, si: { p: 'MPa', T: '°C', h: 'kJ/kg', s: 'kJ/kg·K' } };
+  const NAME = { p: '압력', T: '온도', h: '엔탈피', s: '엔트로피' };
+  const DEF = { orig: { p: 22, T: 433, h: 792.6, s: 1.72 }, si: { p: 2.157, T: 433, h: 3318.5, s: 7.2 } };
+
+  const toMPa = x => U === 'orig' ? x * ATA : x;
+  const fromMPa = x => U === 'orig' ? x / ATA : x;
+  const toKJ = x => U === 'orig' ? x * KC : x;
+  const fromKJ = x => U === 'orig' ? x / KC : x;
+  const toK = x => x + 273.15;
+  const fmt = (x, d) => isFinite(x) ? x.toFixed(d) : '-';
+
+  function buildChips() {
+    $('chips').innerHTML = Object.keys(MODES).map(k =>
+      `<button type="button" class="chip" data-m="${k}" aria-pressed="${+k === mode}"><b>${k}</b><span>${MODES[k].chip}</span></button>`).join('');
+    $('chips').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { mode = +b.dataset.m; buildChips(); buildFields(); calc(); }));
+  }
+  function buildFields() {
+    const m = MODES[mode];
+    $('modedesc').textContent = mode + '번  ' + m.desc;
+    const old = {};
+    $('fields').querySelectorAll('input').forEach(i => old[i.dataset.k] = i.value);
+    $('fields').innerHTML = m.in.map(k =>
+      `<div class="field"><label for="f-${k}">${NAME[k]}</label><div class="inwrap"><input id="f-${k}" data-k="${k}" inputmode="decimal" autocomplete="off" value="${old[k] !== undefined ? old[k] : DEF[U][k]}"><span class="u">${UN[U][k]}</span></div></div>`).join('');
+    $('fields').querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') calc(); }));
+  }
+  function setUnit(u) {
+    if (u === U) return;
+    // convert values already typed
+    const conv = { p: x => u === 'si' ? x * ATA : x / ATA, h: x => u === 'si' ? x * KC : x / KC, s: x => u === 'si' ? x * KC : x / KC };
+    $('fields').querySelectorAll('input').forEach(i => {
+      const v = parseFloat(String(i.value).replace(',', '.'));
+      if (isFinite(v) && conv[i.dataset.k]) i.value = +conv[i.dataset.k](v).toPrecision(8);
+    });
+    U = u;
+    $('u-orig').setAttribute('aria-pressed', u === 'orig'); $('u-si').setAttribute('aria-pressed', u === 'si');
+    buildFields(); calc();
+  }
+  function val(k) { const v = parseFloat(String($('f-' + k).value).replace(',', '.')); return v; }
+
+  const row = (name, v, unit, d, key) => `<tr class="${key ? 'key' : ''}"><th scope="row">${name}</th><td class="n">${fmt(v, d)}</td><td class="u">${unit}</td></tr>`;
+  const e = UN_ => UN[U];
+  function stateTable(s, extraTop) {
+    const u = UN[U];
+    const cp = U === 'orig' ? s.cp / KC : s.cp;
+    return `<div class="scroll"><table><tbody>
+      ${extraTop || ''}
+      ${row('압력', fromMPa(s.p), u.p, 5)}
+      ${row('온도', s.T - 273.15, '°C', 4)}
+      ${row('엔탈피', fromKJ(s.h), u.h, 4, 1)}
+      ${row('엔트로피', fromKJ(s.s), u.s, 5)}
+      ${row('비체적', s.v, 'm³/kg', 6, 1)}
+      ${row('비중량 (밀도)', s.rho, 'kg/m³', 5, 1)}
+      ${row('내부에너지', fromKJ(s.u), u.h, 4)}
+      ${row('정압비열 cp', cp, u.s, 5)}
+    </tbody></table></div>`;
+  }
+  const PHASE = { 1: ['압축수 (과냉액)', 0], 2: ['과열증기', 0], 3: ['고압 영역 (임계점 부근)', 1] };
+  function statusHtml(s) { const p = PHASE[s.region]; return `<span class="status ${p[1] ? 'warn' : ''}">${p[0]}</span>`; }
+  function wetTable(sat, x, mx, p, T) {
+    const u = UN[U];
+    return `<div class="scroll"><table><tbody>
+      ${row('압력', fromMPa(p), u.p, 5)}
+      ${row('온도', T - 273.15, '°C', 4)}
+      ${row('건도 x', x, '', 5, 1)}
+      ${row('엔탈피', fromKJ(mx.h), u.h, 4, 1)}
+      ${row('엔트로피', fromKJ(mx.s), u.s, 5)}
+      ${row('비체적', mx.v, 'm³/kg', 6, 1)}
+      ${row('비중량 (밀도)', mx.rho, 'kg/m³', 5, 1)}
+    </tbody></table></div>`;
+  }
+  function satTable(sat) {
+    const u = UN[U], f = sat.f, g = sat.g;
+    const r = (n, a, b, un, d, k) => `<tr class="${k ? 'key' : ''}"><th scope="row">${n}</th><td class="n">${fmt(a, d)}</td><td class="n">${fmt(b, d)}</td><td class="u">${un}</td></tr>`;
+    return `<div class="scroll"><table>
+      <thead><tr><th></th><th class="u" style="text-align:right">포화수</th><th class="u" style="text-align:right">건포화증기</th><th class="u"></th></tr></thead><tbody>
+      <tr class="key"><th scope="row">압력</th><td class="n" colspan="2">${fmt(fromMPa(sat.p), 5)}</td><td class="u">${u.p}</td></tr>
+      <tr class="key"><th scope="row">온도</th><td class="n" colspan="2">${fmt(sat.T - 273.15, 4)}</td><td class="u">°C</td></tr>
+      ${r('엔탈피', fromKJ(f.h), fromKJ(g.h), u.h, 4, 1)}
+      ${r('엔트로피', fromKJ(f.s), fromKJ(g.s), u.s, 5)}
+      ${r('비체적', f.v, g.v, 'm³/kg', 6, 1)}
+      ${r('비중량', f.rho, g.rho, 'kg/m³', 4, 1)}
+      <tr><th scope="row">증발잠열</th><td class="n" colspan="2">${fmt(fromKJ(g.h - f.h), 4)}</td><td class="u">${u.h}</td></tr>
+    </tbody></table></div>`;
+  }
+  const err = t => `<div class="msg">${t}</div>`;
+  const RNG_P = () => `압력이 계산 범위를 벗어났습니다 (0 초과 ~ ${fmt(fromMPa(100), U === 'orig' ? 1 : 0)} ${UN[U].p}).`;
+  const RNG_T = '온도가 계산 범위를 벗어났습니다 (0 ~ 800°C).';
+
+  function calc() {
+    const out = $('out'), m = MODES[mode];
+    const vals = {};
+    for (const k of m.in) { vals[k] = val(k); if (!isFinite(vals[k])) { out.innerHTML = err(NAME[k] + ' 값을 숫자로 입력해 주세요.'); return; } }
+    const p = 'p' in vals ? toMPa(vals.p) : null;
+    const T = 'T' in vals ? toK(vals.T) : null;
+    let html = '';
+    const C = MULSUNG;
+    if (p !== null && !(p > 0 && p <= 100)) { out.innerHTML = err(RNG_P()); return; }
+    if (T !== null && !(T >= 273.15 && T <= 1073.15)) { out.innerHTML = err(RNG_T); return; }
+
+    if (mode === 1) {
+      const s = C.state(p, T);
+      if (!s) { out.innerHTML = err('이 조건은 계산 범위 밖입니다.'); return; }
+      const near = p <= 22.064 && Math.abs(p / C.F.psat(Math.min(T, 647.09)) - 1) < 1e-6 && T < 647.09;
+      html = statusHtml(s) + stateTable(s) + (near ? err('').replace('msg', 'msg note').replace('></div>', '>포화선 위의 점입니다. 건도에 따라 값이 달라지므로 메뉴 6 또는 7을 사용하세요.</div>') : '');
+    } else if (mode === 2 || mode === 5) {
+      const key = mode === 2 ? 'h' : 's';
+      const r = C.findT(p, key, toKJ(vals[key]));
+      if (r.err) { out.innerHTML = err(r.err === 'pressure' ? RNG_P() : `${NAME[key]} 값이 이 압력에서 계산 범위 밖입니다.`); return; }
+      if (r.x !== undefined) {
+        html = `<span class="status warn">습증기 (포화 혼합)</span>` + wetTable(r.sat, r.x, r.mix, p, r.T);
+      } else { const s = C.state(p, r.T); html = statusHtml(s) + stateTable(s); }
+    } else if (mode === 3 || mode === 4) {
+      const key = mode === 3 ? 'h' : 's';
+      const r = C.findP(T, key, toKJ(vals[key]));
+      if (r.err) { out.innerHTML = err(r.err === 'temperature' ? RNG_T : `${NAME[key]} 값이 이 온도에서 계산 범위 밖입니다.`); return; }
+      if (r.x !== undefined) {
+        html = `<span class="status warn">습증기 (포화 혼합)</span>` + wetTable(r.sat, r.x, r.mix, r.roots[0], T);
+      } else {
+        html = r.roots.map((pp, i) => { const s = C.state(pp, T); return (r.roots.length > 1 ? `<div class="label">해 ${i + 1}</div>` : '') + statusHtml(s) + stateTable(s); }).join('');
+        if (r.roots.length > 1) html = err('').replace('msg', 'msg note').replace('></div>', '>같은 값을 갖는 압력이 두 개 이상 있습니다. 모두 표시합니다.</div>') + html;
+      }
+    } else if (mode === 6 || mode === 7) {
+      const sat = mode === 6 ? C.satAtP(p) : C.satAtT(T);
+      if (!sat) { out.innerHTML = err(mode === 6 ? `포화 압력 범위를 벗어났습니다 (0.0062 ~ ${fmt(fromMPa(22.064), U === 'orig' ? 2 : 3)} ${UN[U].p}).` : '포화 온도 범위를 벗어났습니다 (0 ~ 373.946°C).'); return; }
+      html = `<span class="status">포화상태</span>` + satTable(sat);
+    }
+    out.innerHTML = html;
+  }
+
+  $('go').addEventListener('click', calc);
+  $('u-orig').addEventListener('click', () => setUnit('orig'));
+  $('u-si').addEventListener('click', () => setUnit('si'));
+  buildChips(); buildFields(); calc();
+})();
+</script>
+
+</body>
+</html>
