@@ -95,6 +95,8 @@ h1 { font-size: 1.35rem; margin: 0; letter-spacing: .01em; font-weight: 600; tex
 
 .status { display: inline-flex; align-self: flex-start; gap: 8px; align-items: center; padding: 4px 10px; border-radius: 4px; font-size: .85rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
 .status.warn { background: var(--warn-soft); color: var(--warn); }
+.hint { color: var(--muted); padding: 6px 2px; }
+.hint b { color: var(--fg); }
 .msg { padding: 10px 12px; border-radius: 6px; font-size: .9rem; background: var(--err-soft); color: var(--err); }
 .msg.note { background: var(--warn-soft); color: var(--warn); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -436,7 +438,7 @@ const MULSUNG={F,state,satAtT,satAtP,findT,findP,mix};
   };
   const UN = { orig: { p: 'ata', T: '°C', h: 'kcal/kg', s: 'kcal/kg·K' }, si: { p: 'MPa', T: '°C', h: 'kJ/kg', s: 'kJ/kg·K' } };
   const NAME = { p: '압력', T: '온도', h: '엔탈피', s: '엔트로피' };
-  const DEF = { orig: { p: 22, T: 433, h: 792.6, s: 1.72 }, si: { p: 2.157, T: 433, h: 3318.5, s: 7.2 } };
+  const DEF = { orig: { p: '', T: '', h: '', s: '' }, si: { p: '', T: '', h: '', s: '' } };
 
   const toMPa = x => U === 'orig' ? x * ATA : x;
   const fromMPa = x => U === 'orig' ? x / ATA : x;
@@ -525,6 +527,7 @@ const MULSUNG={F,state,satAtT,satAtP,findT,findP,mix};
   function calc() {
     const out = $('out'), m = MODES[mode];
     const vals = {};
+    if (m.in.some(k => String($('f-' + k).value).trim() === '')) { out.innerHTML = `<div class="hint">${m.in.map(k => NAME[k]).join(', ')} 값을 입력하고 <b>계산</b>을 누르세요.</div>`; return; }
     for (const k of m.in) { vals[k] = val(k); if (!isFinite(vals[k])) { out.innerHTML = err(NAME[k] + ' 값을 숫자로 입력해 주세요.'); return; } }
     const p = 'p' in vals ? toMPa(vals.p) : null;
     const T = 'T' in vals ? toK(vals.T) : null;
